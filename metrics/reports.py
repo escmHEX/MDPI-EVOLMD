@@ -2,6 +2,8 @@
 
 import statistics
 import csv
+import json
+import os
 from pathlib import Path
 
 def _fitness_list(poblacion):
@@ -44,3 +46,28 @@ def append_metrics(outdir: Path, generation: int, poblacion, duration_sec: float
             f"{stats['p25']:.6f}", f"{stats['p75']:.6f}",
             f"{duration_sec:.6f}"
         ])
+    append_population_history(outdir, generation, poblacion)
+
+
+def append_population_history(outdir: Path, generation: int, poblacion):
+    if os.environ.get("COMPARATOR_EXPORT_HISTORY") != "1":
+        return
+    path = outdir / "population_history.jsonl"
+    payload = {
+        "generation": generation,
+        "population": [_serializable_individual(item) for item in poblacion],
+    }
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(payload, ensure_ascii=False) + "\n")
+
+
+def _serializable_individual(individuo):
+    return {
+        "role": individuo.get("role"),
+        "topic": individuo.get("topic"),
+        "keywords": individuo.get("keywords"),
+        "prompt": individuo.get("prompt"),
+        "generated_data": individuo.get("generated_data"),
+        "fitness": individuo.get("fitness"),
+        "fitness_status": individuo.get("fitness_status"),
+    }
